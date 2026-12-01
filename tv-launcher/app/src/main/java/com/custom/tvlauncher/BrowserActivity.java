@@ -39,8 +39,9 @@ public class BrowserActivity extends Activity {
     // YouTube only serves its 10-foot UI (youtube.com/tv) to TV-like user agents.
     private static final String UA_TV =
             "Mozilla/5.0 (Linux; Tizen 2.3) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.3 TV Safari/538.1";
+    // Matches the box's Mulch WebView major version so sites' feature checks line up with the UA.
     private static final String UA_DESKTOP =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
     private WebView web;
     private CursorView cursor;

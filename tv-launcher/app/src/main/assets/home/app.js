@@ -46,7 +46,7 @@
       var installed = t.packages ? TV.firstInstalled(JSON.stringify(t.packages)) : "";
       var sub = "";
       if (t.packages && installed) sub = "App";
-      else if (t.web) sub = "Web";
+      else if (t.web) sub = t.webExperimental ? "Web (beta)" : "Web";
       else if (t.action) sub = "";
       else { sub = "Not installed"; el.classList.add("missing"); }
 
@@ -64,7 +64,11 @@
       var pkg = TV.firstInstalled(JSON.stringify(t.packages));
       if (pkg && TV.launchApp(pkg)) return;
     }
-    if (t.web) { TV.openWeb(t.web, t.ua || "default", t.cursor !== false); return; }
+    if (t.web) {
+      if (t.webExperimental) TV.toast(t.name + " app not installed. Opening the website; playback may be blocked by DRM.");
+      TV.openWeb(t.web, t.ua || "default", t.cursor !== false);
+      return;
+    }
     if (t.install) {
       ask(t.name + " isn't installed. It can't run as a web page because of its DRM, so the official app is needed.",
         [["Open Play Store", function () { TV.openPlayStore(t.install); }], ["Cancel", null]]);

@@ -38,7 +38,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - **Package visibility:** apps are discovered through the `<queries>` entries for MAIN+LAUNCHER and MAIN+LEANBACK_LAUNCHER in the manifest, not `QUERY_ALL_PACKAGES`.
 
 ### Constraints
-- **Netflix and Prime Video must launch their native apps.** Their Widevine DRM blocks WebView playback, so they deliberately have no `web` fallback in `config.js`. Don't add one.
+- **Netflix and Prime Video prefer their native apps.** The owner has disabled the Play Store, so their tiles fall back to the website (`webExperimental: true`, desktop UA, cursor on). Widevine in a WebView is likely to be refused or limited to SD, so the web path is best effort. The real fix is sideloading the official APKs (Aurora Store / signature-verified APKs).
 - Hidden apps live in WebView `localStorage` (`hiddenApps`), and every storage access is wrapped in try/catch.
 - **The box's fallback WebView is Chrome 83.** (Mulch 131 is currently active, but the stock 83 stays installed underneath.) All home-page HTML/CSS/JS must run on it: ES2017-safe JS (no optional chaining or `??`), no flexbox `gap` (needs 84) and no `inset` (needs 87). Spacing is done with margins. `minSdk 21`.
 

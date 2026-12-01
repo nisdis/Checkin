@@ -11,8 +11,9 @@
  *   cursor: true  → D-pad moves a mouse pointer (for normal websites)
  *           false → D-pad goes straight to the page (for TV-style sites)
  *
- * Netflix / Prime Video have NO web fallback on purpose: their DRM blocks
- * playback inside an Android WebView, so only the native app can work.
+ * webExperimental: the web fallback is a best effort. Netflix / Prime Video use
+ * Widevine DRM; inside an Android WebView they may log in and browse but refuse
+ * to play (or play in SD). The native app is the reliable path.
  */
 window.LAUNCHER_CONFIG = {
   title: "Home",
@@ -23,14 +24,20 @@ window.LAUNCHER_CONFIG = {
       name: "Netflix",
       color: "#E50914",
       packages: ["com.netflix.ninja", "com.netflix.mediaclient"],
-      install: "com.netflix.ninja"
+      web: "https://www.netflix.com/browse",
+      ua: "desktop",
+      cursor: true,
+      webExperimental: true
     },
     {
       id: "prime",
       name: "Prime Video",
       color: "#00A8E1",
       packages: ["com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient"],
-      install: "com.amazon.amazonvideo.livingroom"
+      web: "https://www.primevideo.com",
+      ua: "desktop",
+      cursor: true,
+      webExperimental: true
     },
     {
       id: "youtube",
