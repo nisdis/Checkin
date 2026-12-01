@@ -59,7 +59,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - 32-bit Android userspace only: `ro.product.cpu.abilist` = `armeabi-v7a,armeabi`. Any bundled native code (e.g. GeckoView) must be armeabi-v7a.
 - WebView providers accepted by the box: `com.android.webview` (stock, 83.0.4103.120), `org.bromite.webview`, `us.spotco.mulch_wv`. Google's `com.google.android.webview` is not accepted. Active: Mulch 131.0.6778.200, which is discontinued, so GeckoView in `BrowserActivity` is the route to a maintained browser engine.
 - Android 11 (build RD2A.211001.002). The Widevine, PlayReady and ClearKey DRM HAL 1.3 services are running. In the WebView, EME exposes Widevine (cenc, cbcs) with no robustness levels and no PlayReady. Browser codecs: H.264, HEVC (incl. HDR10), VP9, AV1. No AC-3/E-AC-3.
-- Widevine: L3, CDM 16.0.0, OEMCrypto 15, systemId 8158, HDCP Unprotected. It was **not provisioned** as of the first check. PlayReady reports SL3000 but `openSession` fails. ClearKey works. Expect SD at best for Netflix and Prime.
+- Widevine: L3, CDM 16.0.0, OEMCrypto 15, systemId 8158, HDCP Unprotected. It was not provisioned at first, but **is provisioned now** (`openSession` OK at SW_SECURE_CRYPTO / L3). PlayReady reports SL3000 but `openSession` fails. ClearKey works. Expect SD at best for Netflix and Prime.
 - MemTotal 3,840,880 kB; `mmcblk0` = 30,535,680 1K-blocks.
 - For alternative OSes, CoreELEC "Amlogic-ne" with the S905W2 4 GB dtb is the viable route, booted from USB, which works more reliably on S905W2 boxes than SD. Armbian and standard Linux kernels have no usable S905W2 support (headless only, no HDMI).
 - Never install anything to eMMC without a `dd` backup of `mmcblk0`, `mmcblk0boot0` and `mmcblk0boot1`.
