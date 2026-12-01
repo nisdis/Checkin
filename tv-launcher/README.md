@@ -6,7 +6,9 @@ A replacement home screen for generic Android TV boxes. The native app is a thin
 | Tile | What happens |
 |---|---|
 | Netflix | Opens the native Netflix app (`com.netflix.ninja` / `com.netflix.mediaclient`). Offers the Play Store if it's missing. |
-| Prime Video | Opens the native Prime Video app. Offers the Play Store if it's missing. |
+| Prime Video | Opens the native Prime Video app if installed, otherwise the website (Linux desktop mode). |
+| JioHotstar | Opens the JioHotstar TV or phone app if installed, otherwise hotstar.com (Linux desktop mode). |
+| Jellyfin | Opens the Jellyfin Android TV app if installed, otherwise the server's web UI at `mirage.nisdis.com`. |
 | YouTube | SmartTube → official YouTube TV → `youtube.com/tv` in the built‑in browser with a TV user agent. |
 | Browser | Built‑in browser. D‑pad moves a mouse pointer, OK clicks, pushing against an edge scrolls, **Menu** opens the address bar, **Back** goes back. |
 | Apps | Opens the Apps panel: **Settings**, **DRM check**, then every other installed app. **Menu** on an app lets you hide it, open App info, or show hidden apps. **Back** closes the panel. |

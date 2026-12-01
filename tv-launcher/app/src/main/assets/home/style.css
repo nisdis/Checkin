@@ -40,7 +40,7 @@ main {
   height: 80vh;
   display: flex;
   align-items: center;
-  padding: 0 5vw 8vh;
+  padding: 0 5vw 6vh;
 }
 
 .hint { font-size: .9vw; color: var(--muted); font-weight: 400; }
@@ -76,9 +76,12 @@ main {
 .tile:focus::after, .tile.focused::after { opacity: 1; }
 
 /* Big "Watch" tiles */
+/* Two rows of four: 4 × 20.9vw + 3 × 1.6vw margin ≈ 88vw, inside the 90vw safe area. */
+.hero { flex-wrap: wrap; max-width: 90vw; }
+.hero .tile:nth-child(4n) { margin-right: 0; }
 .hero .tile {
-  width: 16.4vw;
-  height: 11vw;
+  width: 20.9vw;
+  height: 11.2vw;
   display: flex;
   align-items: flex-end;
   padding: 1vw 1.2vw;

@@ -44,6 +44,17 @@ window.LAUNCHER_CONFIG = {
       webExperimental: true
     },
     {
+      id: "hotstar",
+      name: "JioHotstar",
+      color: "#1F80E0",
+      // Android TV app first, then the phone app; otherwise the website (Widevine DRM, best effort).
+      packages: ["in.startv.hotstartvonly", "in.startv.hotstar"],
+      web: "https://www.hotstar.com/in",
+      ua: "linux",
+      cursor: true,
+      webExperimental: true
+    },
+    {
       id: "youtube",
       name: "YouTube",
       color: "#FF0033",
@@ -57,6 +68,17 @@ window.LAUNCHER_CONFIG = {
       web: "https://www.youtube.com/tv",
       ua: "tv",
       cursor: false
+    },
+    {
+      id: "jellyfin",
+      name: "Jellyfin",
+      color: "#AA5CC3",
+      // Official Android TV client first (set the server inside the app once); otherwise the
+      // server's own web UI, which needs no DRM.
+      packages: ["org.jellyfin.androidtv", "org.jellyfin.mobile"],
+      web: "https://mirage.nisdis.com",
+      ua: "default",
+      cursor: true
     },
     {
       id: "browser",

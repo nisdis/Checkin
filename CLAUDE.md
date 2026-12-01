@@ -22,7 +22,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 
 ### Architecture
 - **The UI is a web page; the Java side is a thin host.** `MainActivity` is a fullscreen WebView loading `file:///android_asset/home/index.html`. It's registered for both HOME and LEANBACK_LAUNCHER.
-  - The home screen shows **only** the main tiles in `config.js` (Netflix, Prime Video, YouTube, Browser, Apps), plus the clock. Every other app lives in the **Apps panel**, a full-screen layer opened by the Apps tile (`action: "apps"`). It shows `panelItems` first (Settings, DRM check), then the app grid. Back closes it, and Home closes everything.
+  - The home screen shows **only** the main tiles in `config.js` (Netflix, Prime Video, JioHotstar, YouTube / Jellyfin, Browser, Apps, laid out as two rows of four), plus the clock. Every other app lives in the **Apps panel**, a full-screen layer opened by the Apps tile (`action: "apps"`). It shows `panelItems` first (Settings, DRM check), then the app grid. Back closes it, and Home closes everything.
   - Focus is scoped to the topmost open layer (dialog → panel → home) by `activeLayer()` in `app.js`.
   - `config.js` defines the tiles and the panel items.
   - `app.js` does the rendering and spatial D-pad navigation (edge-based nearest-neighbour, which avoids tiles in other rows).
@@ -45,7 +45,8 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - **Package visibility:** apps are discovered through the `<queries>` entries for MAIN+LAUNCHER and MAIN+LEANBACK_LAUNCHER in the manifest, not `QUERY_ALL_PACKAGES`.
 
 ### Constraints
-- **Netflix and Prime Video prefer their native apps.** The owner has disabled the Play Store, so their tiles fall back to the website (`webExperimental: true`, desktop UA, cursor on). Widevine in a WebView is likely to be refused or limited to SD, so the web path is best effort. The real fix is sideloading the official APKs (Aurora Store / signature-verified APKs).
+- **Jellyfin** tile: `org.jellyfin.androidtv`, then `org.jellyfin.mobile`, then the owner's server web UI at `https://mirage.nisdis.com` (no DRM).
+- **Netflix, Prime Video and JioHotstar prefer their native apps.** The owner has disabled the Play Store, so their tiles fall back to the website (`webExperimental: true`, desktop UA, cursor on). Widevine in a WebView is likely to be refused or limited to SD, so the web path is best effort. The real fix is sideloading the official APKs (Aurora Store / signature-verified APKs).
 - Hidden apps live in WebView `localStorage` (`hiddenApps`), and every storage access is wrapped in try/catch.
 - **The box's fallback WebView is Chrome 83.** (Mulch 131 is currently active, but the stock 83 stays installed underneath.) All home-page HTML/CSS/JS must run on it: ES2017-safe JS (no optional chaining or `??`), no flexbox `gap` (needs 84) and no `inset` (needs 87). Spacing is done with margins. `minSdk 21`.
 
