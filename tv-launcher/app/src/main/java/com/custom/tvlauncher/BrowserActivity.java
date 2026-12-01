@@ -61,6 +61,10 @@ public class BrowserActivity extends Activity {
         cursorEnabled = getIntent().getBooleanExtra(EXTRA_CURSOR, true);
         if (url == null) url = "https://www.google.com";
 
+        // Lets a laptop inspect pages via chrome://inspect over ADB (console/network errors).
+        // Only reachable through ADB, which already has full control of the box.
+        WebView.setWebContentsDebuggingEnabled(true);
+
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 

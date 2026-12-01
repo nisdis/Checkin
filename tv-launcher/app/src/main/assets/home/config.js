@@ -98,7 +98,11 @@ window.LAUNCHER_CONFIG = {
   // Fixed items at the top of the Apps panel. action: "settings" | "drm".
   panelItems: [
     { name: "Settings", action: "settings" },
-    { name: "DRM check", action: "drm" }
+    { name: "DRM check", action: "drm" },
+    // A/B test: JioHotstar website WITHOUT the Linux-desktop disguise (plain Android WebView).
+    // Remove once we know whether the disguise triggers Hotstar's ad-blocker detection.
+    { id: "hotstar-plain", name: "JioHotstar (test: no disguise)", web: "https://www.hotstar.com/in",
+      ua: "default", cursor: true }
   ],
   // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [
