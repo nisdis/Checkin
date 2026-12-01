@@ -14,7 +14,7 @@ Two unrelated projects share this repo:
 ### Build
 There is no Gradle wrapper and no local Android SDK is assumed. The APK is built in CI:
 - `.github/workflows/tv-launcher.yml` runs `gradle assembleRelease` (Gradle 8.10.2, JDK 17, AGP 8.7.3) on pushes touching `tv-launcher/**` and uploads the `tv-launcher-apk` artifact.
-- The release build is signed with the **debug key** on purpose, so it can be sideloaded straight from CI.
+- Signing: CI decodes the `TV_KEYSTORE_B64` secret into a keystore and passes `TV_KEYSTORE_PATH`/`TV_KEYSTORE_PASSWORD` to Gradle (`app/build.gradle`), so every build has the same signature and `adb install -r` updates in place. Without the secret it falls back to the debug key, which CI regenerates per run, so updates then fail with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Never commit a keystore (`*.jks` is gitignored). The workflow logs the signing certificate.
 - Locally: `cd tv-launcher && gradle assembleRelease` (needs an Android SDK with platform 34), or open `tv-launcher/` in Android Studio.
 - Quick compile check without the SDK: compile with `javac -cp android-all.jar`, using Robolectric's `org.robolectric:android-all:14-robolectric-10818077` from Maven Central, plus a stub `R.java`.
 

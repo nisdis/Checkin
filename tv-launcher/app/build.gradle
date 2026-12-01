@@ -8,15 +8,32 @@ android {
         applicationId 'com.custom.tvlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+
+    // Stable signing key so every build has the same signature and `adb install -r` can update
+    // in place. The keystore is NOT in the repo: CI decodes it from the TV_KEYSTORE_B64 secret and
+    // passes its path and passwords via environment variables. Without them, the build falls back
+    // to the debug key (fine for local builds, but each CI run would get a new signature).
+    def ksPath = System.getenv('TV_KEYSTORE_PATH')
+    def hasSideloadKey = ksPath != null && new File(ksPath).exists()
+
+    signingConfigs {
+        if (hasSideloadKey) {
+            sideload {
+                storeFile file(ksPath)
+                storePassword System.getenv('TV_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('TV_KEY_ALIAS') ?: 'tvlauncher'
+                keyPassword System.getenv('TV_KEY_PASSWORD') ?: System.getenv('TV_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Signed with the debug key so the APK can be sideloaded straight from CI.
-            signingConfig signingConfigs.debug
+            signingConfig hasSideloadKey ? signingConfigs.sideload : signingConfigs.debug
         }
     }
 

@@ -25,6 +25,22 @@ WebView is blocked or low‑resolution. Only the native apps can play them, so t
 The `.github/workflows/tv-launcher.yml` workflow builds `app-release.apk` on every push to `tv-launcher/**`
 (see **Actions → TV launcher APK → Artifacts**). Locally: install Android Studio, open `tv-launcher/`, then Build → APK.
 
+## Signing (one-time setup, so updates install in place)
+Android only accepts an update signed with the same key as the installed app. Create a key once
+on your own computer and store it as GitHub secrets (it never goes in the repo):
+
+```sh
+keytool -genkeypair -keystore sideload.jks -storetype PKCS12 -alias tvlauncher \
+        -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TV Launcher"
+base64 -w0 sideload.jks > sideload.b64      # macOS: base64 -i sideload.jks -o sideload.b64
+```
+In GitHub: **Settings → Secrets and variables → Actions → New repository secret**:
+* `TV_KEYSTORE_B64`: the contents of `sideload.b64`
+* `TV_KEYSTORE_PASSWORD`: the password you typed for keytool
+
+Keep `sideload.jks` safe. If it's lost, the next install needs `adb uninstall com.custom.tvlauncher` first.
+Without the secrets, CI still builds, but with a throwaway key per run.
+
 ## Install on the box
 1. On the box: Settings → Device Preferences → About → click **Build** 7×. Then turn on Developer options → **USB debugging** (and **Network debugging** if listed).
 2. On a PC on the same Wi‑Fi:

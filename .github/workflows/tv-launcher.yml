@@ -20,7 +20,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+
+      # Stable signing key from repository secrets (see tv-launcher/README.md → "Signing").
+      - name: Restore signing key
+        env:
+          TV_KEYSTORE_B64: ${{ secrets.TV_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$TV_KEYSTORE_B64" ]; then
+            echo "$TV_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sideload.jks"
+            echo "TV_KEYSTORE_PATH=$RUNNER_TEMP/sideload.jks" >> "$GITHUB_ENV"
+            echo "Using the stable sideload key."
+          else
+            echo "::warning::TV_KEYSTORE_B64 secret not set: APK is signed with a throwaway debug key, so it can't update an installed copy in place."
+          fi
+
       - run: gradle --no-daemon assembleRelease
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+
+      - name: Show signing certificate
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/*.apk | head -3
+
       - uses: actions/upload-artifact@v4
         with:
           name: tv-launcher-apk
