@@ -25,3 +25,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // Document-start script injection + User-Agent Client Hints override (used by the "linux" UA mode).
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

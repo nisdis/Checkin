@@ -34,7 +34,9 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - **`BrowserActivity`** is the TV browser.
   - In cursor mode, `CursorView` draws the pointer and D-pad presses move it. OK sends a synthesised touch down/up at the pointer position, and pushing against an edge scrolls the page.
   - Menu opens the URL bar. The Info, Guide or red key toggles cursor mode.
-  - Intent extras `url` / `ua` (`tv` | `desktop` | `default`) / `cursor` choose the behaviour. youtube.com/tv needs `ua: "tv"` and `cursor: false`.
+  - Intent extras `url` / `ua` (`tv` | `linux` | `desktop` | `default`) / `cursor` choose the behaviour. youtube.com/tv needs `ua: "tv"` and `cursor: false`.
+  - `linux` / `desktop` go through `DesktopSpoof`. It sets the UA string, overrides the Sec-CH-UA client hints (`WebSettingsCompat.setUserAgentMetadata`, where supported), and injects a document-start script (`WebViewCompat.addDocumentStartJavaScript`) that overrides `navigator.platform`, `maxTouchPoints` and `userAgentData`. On WebViews without document-start support it falls back to `onPageStarted` injection. The Chrome version in the spoof matches Mulch (131). It doesn't change DRM.
+  - This is the only `androidx` dependency (`androidx.webkit`). `android.useAndroidX=true`.
 - **Package visibility:** apps are discovered through the `<queries>` entries for MAIN+LAUNCHER and MAIN+LEANBACK_LAUNCHER in the manifest, not `QUERY_ALL_PACKAGES`.
 
 ### Constraints

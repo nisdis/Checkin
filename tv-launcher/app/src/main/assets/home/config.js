@@ -6,7 +6,9 @@
  * or offers to install `install` from the Play Store.
  *
  *   ua:     "tv"      → TV user agent (needed for youtube.com/tv)
- *           "desktop" → desktop Chrome user agent
+ *           "linux"   → desktop Chrome on Linux (UA string, Client Hints and
+ *                       navigator.platform/userAgentData all agree)
+ *           "desktop" → same, but Chrome on Windows
  *           "default" → normal Android WebView
  *   cursor: true  → D-pad moves a mouse pointer (for normal websites)
  *           false → D-pad goes straight to the page (for TV-style sites)
@@ -25,7 +27,7 @@ window.LAUNCHER_CONFIG = {
       color: "#E50914",
       packages: ["com.netflix.ninja", "com.netflix.mediaclient"],
       web: "https://www.netflix.com/browse",
-      ua: "desktop",
+      ua: "linux",
       cursor: true,
       webExperimental: true
     },
@@ -35,7 +37,7 @@ window.LAUNCHER_CONFIG = {
       color: "#00A8E1",
       packages: ["com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient"],
       web: "https://www.primevideo.com",
-      ua: "desktop",
+      ua: "linux",
       cursor: true,
       webExperimental: true
     },
