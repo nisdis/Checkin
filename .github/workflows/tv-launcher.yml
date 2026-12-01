@@ -29,8 +29,10 @@ jobs:
           if [ -n "$TV_KEYSTORE_B64" ]; then
             echo "$TV_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/sideload.jks"
             echo "TV_KEYSTORE_PATH=$RUNNER_TEMP/sideload.jks" >> "$GITHUB_ENV"
+            echo "APK_NAME=tv-launcher-apk" >> "$GITHUB_ENV"
             echo "Using the stable sideload key."
           else
+            echo "APK_NAME=tv-launcher-apk-THROWAWAY-KEY" >> "$GITHUB_ENV"
             echo "::warning::TV_KEYSTORE_B64 secret not set: APK is signed with a throwaway debug key, so it can't update an installed copy in place."
           fi
 
@@ -45,5 +47,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: tv-launcher-apk
+          # Named "tv-launcher-apk" when signed with the stable key; a different name makes a
+          # throwaway-key build obvious before anyone tries to install it as an update.
+          name: ${{ env.APK_NAME }}
           path: tv-launcher/app/build/outputs/apk/release/*.apk
