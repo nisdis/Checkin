@@ -52,5 +52,12 @@
             android:exported="false"
             android:screenOrientation="landscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode" />
+
+        <!-- DRM diagnostics. Exported so it can be opened with:
+             adb shell am start -n com.custom.tvlauncher/.DrmInfoActivity -->
+        <activity
+            android:name=".DrmInfoActivity"
+            android:exported="true"
+            android:screenOrientation="landscape" />
     </application>
 </manifest>
