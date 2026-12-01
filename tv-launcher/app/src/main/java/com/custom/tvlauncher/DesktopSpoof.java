@@ -45,7 +45,7 @@ final class DesktopSpoof {
         navPlatform = linux ? "Linux x86_64" : "Win32";
         chPlatform = linux ? "Linux" : "Windows";
         chPlatformVersion = linux ? "6.8.0" : "15.0.0";
-        script = buildScript();
+        script = buildScript() + EME_ROBUSTNESS_SHIM;
         docStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
     }
 
@@ -96,6 +96,41 @@ final class DesktopSpoof {
         return new UserAgentMetadata.BrandVersion.Builder()
                 .setBrand(name).setMajorVersion(CHROME_MAJOR).setFullVersion(CHROME_FULL).build();
     }
+
+    /**
+     * This box's WebView grants Widevine only when no robustness is requested (Shaka's
+     * support page reports videoRobustnessLevels: []). Desktop players such as Netflix's
+     * always request one (e.g. SW_SECURE_DECODE), get refused and show error E100 / 1044.
+     *
+     * The shim retries a refused Widevine request without the robustness fields and makes
+     * getConfiguration() echo back the robustness the page asked for. Whether the licence
+     * server then accepts this box's CDM is outside our control.
+     */
+    static final String EME_ROBUSTNESS_SHIM = """
+            (function(){try{
+              var N=Navigator.prototype, orig=N.requestMediaKeySystemAccess;
+              if(!orig||orig.__tvShim) return;
+              var KINDS=['videoCapabilities','audioCapabilities'];
+              function copy(o){var n={};for(var k in o)n[k]=o[k];return n;}
+              function strip(cfgs){return cfgs.map(function(c){var n=copy(c);
+                KINDS.forEach(function(t){if(c[t])n[t]=c[t].map(function(cap){var m=copy(cap);delete m.robustness;return m;});});
+                return n;});}
+              function wanted(cfgs,t,ct){for(var i=0;i<cfgs.length;i++){var l=cfgs[i][t]||[];
+                for(var j=0;j<l.length;j++){if(l[j].robustness&&(!ct||l[j].contentType===ct))return l[j].robustness;}}return '';}
+              var shim=function(ks,cfgs){var self=this;
+                return orig.call(self,ks,cfgs).catch(function(err){
+                  if(String(ks).indexOf('widevine')<0||!cfgs||!cfgs.length) throw err;
+                  return orig.call(self,ks,strip(cfgs)).then(function(acc){
+                    var gc=acc.getConfiguration.bind(acc);
+                    try{Object.defineProperty(acc,'getConfiguration',{configurable:true,value:function(){
+                      var c=gc();KINDS.forEach(function(t){if(c[t])c[t]=c[t].map(function(cap){
+                        var r=wanted(cfgs,t,cap.contentType)||wanted(cfgs,t,null);if(r){var m=copy(cap);m.robustness=r;return m;}return cap;});});
+                      return c;}});}catch(e){}
+                    return acc;});});};
+              shim.__tvShim=true;
+              N.requestMediaKeySystemAccess=shim;
+            }catch(e){}})();
+            """;
 
     private String buildScript() {
         return "(function(){try{"

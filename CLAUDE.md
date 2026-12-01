@@ -35,7 +35,9 @@ There are no automated tests. The home UI can be checked in a desktop browser or
   - In cursor mode, `CursorView` draws the pointer and D-pad presses move it. OK sends a synthesised touch down/up at the pointer position, and pushing against an edge scrolls the page.
   - Menu opens the URL bar. The Info, Guide or red key toggles cursor mode.
   - Intent extras `url` / `ua` (`tv` | `linux` | `desktop` | `default`) / `cursor` choose the behaviour. youtube.com/tv needs `ua: "tv"` and `cursor: false`.
-  - `linux` / `desktop` go through `DesktopSpoof`. It sets the UA string, overrides the Sec-CH-UA client hints (`WebSettingsCompat.setUserAgentMetadata`, where supported), and injects a document-start script (`WebViewCompat.addDocumentStartJavaScript`) that overrides `navigator.platform`, `maxTouchPoints` and `userAgentData`. On WebViews without document-start support it falls back to `onPageStarted` injection. The Chrome version in the spoof matches Mulch (131). It doesn't change DRM.
+  - `linux` / `desktop` go through `DesktopSpoof`. It sets the UA string, overrides the Sec-CH-UA client hints (`WebSettingsCompat.setUserAgentMetadata`, where supported), and injects a document-start script (`WebViewCompat.addDocumentStartJavaScript`) that overrides `navigator.platform`, `maxTouchPoints` and `userAgentData`. On WebViews without document-start support it falls back to `onPageStarted` injection. The Chrome version in the spoof matches Mulch (131).
+  - It also injects `EME_ROBUSTNESS_SHIM`. The box's WebView grants `com.widevine.alpha` only with **no** robustness (Shaka support page: `videoRobustnessLevels: []`), which made Netflix fail with E100/1044. The shim retries refused Widevine requests without `robustness` and echoes the requested robustness from `getConfiguration()`. Licence-server acceptance is outside our control.
+  - `DrmInfoActivity` (exported) reports Widevine/PlayReady level and provisioning: `adb shell am start -n com.custom.tvlauncher/.DrmInfoActivity`, then `adb logcat -d -s DrmInfo`.
   - This is the only `androidx` dependency (`androidx.webkit`). `android.useAndroidX=true`.
 - **Package visibility:** apps are discovered through the `<queries>` entries for MAIN+LAUNCHER and MAIN+LEANBACK_LAUNCHER in the manifest, not `QUERY_ALL_PACKAGES`.
 
@@ -54,6 +56,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - `ro.board.platform` = `s4` (S905W2: Cortex-A35, Mali-G31). The box's printed specs (A53 / Mali-450 / "Android 13") are wrong.
 - 32-bit Android userspace only: `ro.product.cpu.abilist` = `armeabi-v7a,armeabi`. Any bundled native code (e.g. GeckoView) must be armeabi-v7a.
 - WebView providers accepted by the box: `com.android.webview` (stock, 83.0.4103.120), `org.bromite.webview`, `us.spotco.mulch_wv`. Google's `com.google.android.webview` is not accepted. Active: Mulch 131.0.6778.200, which is discontinued, so GeckoView in `BrowserActivity` is the route to a maintained browser engine.
+- Android 11 (build RD2A.211001.002). The Widevine, PlayReady and ClearKey DRM HAL 1.3 services are running. In the WebView, EME exposes Widevine (cenc, cbcs) with no robustness levels and no PlayReady. Browser codecs: H.264, HEVC (incl. HDR10), VP9, AV1. No AC-3/E-AC-3.
 - MemTotal 3,840,880 kB; `mmcblk0` = 30,535,680 1K-blocks.
 - For alternative OSes, CoreELEC "Amlogic-ne" with the S905W2 4 GB dtb is the viable route, booted from USB, which works more reliably on S905W2 boxes than SD. Armbian and standard Linux kernels have no usable S905W2 support (headless only, no HDMI).
 - Never install anything to eMMC without a `dd` backup of `mmcblk0`, `mmcblk0boot0` and `mmcblk0boot1`.
