@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+Two unrelated projects share this repo:
+
+- **`tv-launcher/`**: the active project. It's a custom home-screen app for a generic Android TV box (Amlogic **S905W2**, 4 GB RAM / 32 GB eMMC, uncertified "Android TV").
+- **Everything else** (`App/`, `android/`, `ios/`, `index.*.js`, `__tests__/`): a legacy React Native 0.40 + Firebase "Checkin" app from 2017. The owner says it has no value for current work. Don't modify it or build on it.
+
+## tv-launcher
+
+### Build
+There is no Gradle wrapper and no local Android SDK is assumed. The APK is built in CI:
+- `.github/workflows/tv-launcher.yml` runs `gradle assembleRelease` (Gradle 8.10.2, JDK 17, AGP 8.7.3) on pushes touching `tv-launcher/**` and uploads the `tv-launcher-apk` artifact.
+- The release build is signed with the **debug key** on purpose, so it can be sideloaded straight from CI.
+- Locally: `cd tv-launcher && gradle assembleRelease` (needs an Android SDK with platform 34), or open `tv-launcher/` in Android Studio.
+- Quick compile check without the SDK: compile with `javac -cp android-all.jar`, using Robolectric's `org.robolectric:android-all:14-robolectric-10818077` from Maven Central, plus a stub `R.java`.
+
+There are no automated tests. The home UI can be checked in a desktop browser or with Playwright by opening `app/src/main/assets/home/index.html` directly. `app.js` swaps in a mock `TV` bridge when `window.TV` is absent, and arrow keys, Enter, Escape (Back) and ContextMenu (Menu) simulate the remote.
+
+### Architecture
+- **The UI is a web page; the Java side is a thin host.** `MainActivity` is a fullscreen WebView loading `file:///android_asset/home/index.html`. It's registered for both HOME and LEANBACK_LAUNCHER.
+  - `config.js` defines the tiles.
+  - `app.js` does the rendering and spatial D-pad navigation (edge-based nearest-neighbour, which avoids tiles in other rows).
+  - `style.css` uses only vw/vh units, so the same layout fits 720p and 1080p.
+- **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openPlayStore`, `openSettings`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
+  - Key events the page can't see are forwarded as JS hooks: Back → `onBackPressed`, Menu → `onMenuPressed`, Home while already home → `onHomePressed` (via `onNewIntent`), and resume → `onLauncherResume`, which re-renders so newly installed or removed apps appear.
+  - The launcher swallows Back and never finishes itself.
+- **Security boundary:** the bridge exists only in the home WebView. Any navigation to a non-`file:///android_asset/` URL is redirected to `BrowserActivity`, which has no bridge, no file access, and grants only `PROTECTED_MEDIA_ID`. Keep it that way when adding bridge methods.
+- **`BrowserActivity`** is the TV browser.
+  - In cursor mode, `CursorView` draws the pointer and D-pad presses move it. OK sends a synthesised touch down/up at the pointer position, and pushing against an edge scrolls the page.
+  - Menu opens the URL bar. The Info, Guide or red key toggles cursor mode.
+  - Intent extras `url` / `ua` (`tv` | `desktop` | `default`) / `cursor` choose the behaviour. youtube.com/tv needs `ua: "tv"` and `cursor: false`.
+- **Package visibility:** apps are discovered through the `<queries>` entries for MAIN+LAUNCHER and MAIN+LEANBACK_LAUNCHER in the manifest, not `QUERY_ALL_PACKAGES`.
+
+### Constraints
+- **Netflix and Prime Video must launch their native apps.** Their Widevine DRM blocks WebView playback, so they deliberately have no `web` fallback in `config.js`. Don't add one.
+- Hidden apps live in WebView `localStorage` (`hiddenApps`), and every storage access is wrapped in try/catch.
+- `minSdk 21`. Keep `app.js` to ES2017-safe syntax (no optional chaining), because box WebViews can be old.
+
+### tools/ (ADB debloat)
+- `debloat.sh <ip>` only dumps the package list and the device properties.
+- `debloat.sh <ip> --apply` runs `pm disable-user --user 0` on each entry in `bloat.txt` and logs it to `disabled.log`. `restore.sh <ip>` re-enables everything in that log.
+- Disable only, never uninstall. The `PROTECTED` list (systemui, settings, IMEs, GMS, WebView, this launcher) must stay intact.
+- Disable the stock launcher only after this launcher has been confirmed working.
+
+## Device facts (verified via adb)
+- `ro.board.platform` = `s4` (S905W2: Cortex-A35, Mali-G31). The box's printed specs (A53 / Mali-450 / "Android 13") are wrong.
+- MemTotal 3,840,880 kB; `mmcblk0` = 30,535,680 1K-blocks.
+- For alternative OSes, CoreELEC "Amlogic-ne" with the S905W2 4 GB dtb is the viable route, booted from USB, which works more reliably on S905W2 boxes than SD. Armbian and standard Linux kernels have no usable S905W2 support (headless only, no HDMI).
+- Never install anything to eMMC without a `dd` backup of `mmcblk0`, `mmcblk0boot0` and `mmcblk0boot1`.
