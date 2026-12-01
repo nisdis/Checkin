@@ -41,18 +41,21 @@ final class DesktopSpoof {
     private final String script;
     private final boolean docStartSupported;
 
-    private DesktopSpoof(boolean linux) {
+    private DesktopSpoof(boolean linux, boolean emeShim) {
         navPlatform = linux ? "Linux x86_64" : "Win32";
         chPlatform = linux ? "Linux" : "Windows";
         chPlatformVersion = linux ? "6.8.0" : "15.0.0";
-        script = buildScript() + EME_ROBUSTNESS_SHIM;
+        script = buildScript() + (emeShim ? EME_ROBUSTNESS_SHIM : "");
         docStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
     }
 
-    /** Applies the spoof to a WebView before its first load. mode: "linux" or "desktop". */
-    static DesktopSpoof apply(WebView web, String mode) {
+    /**
+     * Applies the spoof to a WebView before its first load. mode: "linux" or "desktop".
+     * emeShim: include EME_ROBUSTNESS_SHIM (on by default; a tile can turn it off for A/B tests).
+     */
+    static DesktopSpoof apply(WebView web, String mode, boolean emeShim) {
         boolean linux = "linux".equals(mode);
-        DesktopSpoof d = new DesktopSpoof(linux);
+        DesktopSpoof d = new DesktopSpoof(linux, emeShim);
         WebSettings s = web.getSettings();
         s.setUserAgentString(linux ? UA_LINUX : UA_WINDOWS);
         d.applyClientHints(s);

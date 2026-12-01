@@ -36,6 +36,7 @@ public class BrowserActivity extends Activity {
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_UA = "ua";
     public static final String EXTRA_CURSOR = "cursor";
+    public static final String EXTRA_EME_SHIM = "emeShim";
 
     // YouTube only serves its 10-foot UI (youtube.com/tv) to TV-like user agents.
     private static final String UA_TV =
@@ -79,7 +80,7 @@ public class BrowserActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
         // ua: "tv" (youtube.com/tv), "linux" (desktop Chrome on Linux), "desktop" (Chrome on Windows).
         if ("tv".equals(ua)) s.setUserAgentString(UA_TV);
-        else if ("linux".equals(ua) || "desktop".equals(ua)) spoof = DesktopSpoof.apply(web, ua);
+        else if ("linux".equals(ua) || "desktop".equals(ua)) spoof = DesktopSpoof.apply(web, ua, getIntent().getBooleanExtra(EXTRA_EME_SHIM, true));
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
