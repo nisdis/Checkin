@@ -98,11 +98,7 @@ window.LAUNCHER_CONFIG = {
   // Fixed items at the top of the Apps panel. action: "settings" | "drm".
   panelItems: [
     { name: "Settings", action: "settings" },
-    { name: "DRM check", action: "drm" },
-    // A/B test: Netflix website WITHOUT the DRM robustness workaround (same login/cookies).
-    // Remove once we know which variant Netflix accepts.
-    { id: "netflix-noshim", name: "Netflix (test: no DRM fix)", web: "https://www.netflix.com/browse",
-      ua: "linux", cursor: true, emeShim: false }
+    { name: "DRM check", action: "drm" }
   ],
   // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [
