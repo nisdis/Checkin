@@ -49,7 +49,9 @@ h2 {
 }
 .hint { font-size: .8vw; opacity: .6; margin-left: 1vw; font-weight: 400; }
 
-.row { display: flex; gap: 1.6vw; }
+/* No flex `gap` or `inset`: the box's WebView is Chrome 83 (flex gap needs 84, inset needs 87). */
+.row { display: flex; }
+.row > .tile { margin: 0 1.6vw 1.6vw 0; }
 .grid { flex-wrap: wrap; max-height: 48vh; overflow: hidden; scroll-behavior: smooth;
         padding: 1.2vw; margin: -1.2vw; }  /* room so the focus ring/scale isn't clipped */
 
@@ -114,7 +116,7 @@ h2 {
 .grid .tile.hidden-app { opacity: .35; }
 
 .dialog {
-  position: fixed; inset: 0;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0;
   background: rgba(0,0,0,.7);
   display: flex; align-items: center; justify-content: center;
 }
@@ -126,7 +128,8 @@ h2 {
   max-width: 46vw;
   font-size: 1.2vw;
 }
-.actions { display: flex; gap: 1vw; margin-top: 2vh; }
+.actions { display: flex; margin-top: 2vh; }
+.actions .tile { margin-right: 1vw; }
 .actions .tile {
   padding: .8vw 1.6vw;
   background: #2a2f4a;

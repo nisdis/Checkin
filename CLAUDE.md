@@ -38,7 +38,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 ### Constraints
 - **Netflix and Prime Video must launch their native apps.** Their Widevine DRM blocks WebView playback, so they deliberately have no `web` fallback in `config.js`. Don't add one.
 - Hidden apps live in WebView `localStorage` (`hiddenApps`), and every storage access is wrapped in try/catch.
-- `minSdk 21`. Keep `app.js` to ES2017-safe syntax (no optional chaining), because box WebViews can be old.
+- **The box's WebView is Chrome 83.** All home-page HTML/CSS/JS must run on it: ES2017-safe JS (no optional chaining or `??`), no flexbox `gap` (needs 84) and no `inset` (needs 87). Spacing is done with margins. `minSdk 21`.
 
 ### tools/ (ADB debloat)
 - `debloat.sh <ip>` only dumps the package list and the device properties.
