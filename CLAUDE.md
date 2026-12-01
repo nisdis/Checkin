@@ -22,10 +22,12 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 
 ### Architecture
 - **The UI is a web page; the Java side is a thin host.** `MainActivity` is a fullscreen WebView loading `file:///android_asset/home/index.html`. It's registered for both HOME and LEANBACK_LAUNCHER.
-  - `config.js` defines the tiles.
+  - The home screen shows **only** the main tiles in `config.js` (Netflix, Prime Video, YouTube, Browser, Apps), plus the clock. Every other app lives in the **Apps panel**, a full-screen layer opened by the Apps tile (`action: "apps"`). It shows `panelItems` first (Settings, DRM check), then the app grid. Back closes it, and Home closes everything.
+  - Focus is scoped to the topmost open layer (dialog → panel → home) by `activeLayer()` in `app.js`.
+  - `config.js` defines the tiles and the panel items.
   - `app.js` does the rendering and spatial D-pad navigation (edge-based nearest-neighbour, which avoids tiles in other rows).
   - `style.css` uses only vw/vh units, so the same layout fits 720p and 1080p.
-- **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openPlayStore`, `openSettings`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
+- **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openPlayStore`, `openSettings`, `openDrmCheck`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
   - Key events the page can't see are forwarded as JS hooks: Back → `onBackPressed`, Menu → `onMenuPressed`, Home while already home → `onHomePressed` (via `onNewIntent`), and resume → `onLauncherResume`, which re-renders so newly installed or removed apps appear.
   - The launcher swallows Back and never finishes itself.
 - **App icons are not passed through the bridge.** `TV.appIcon(pkg)` returns `https://icon.invalid/<pkg>`, which `MainActivity.shouldInterceptRequest` serves as a WEBP (max 320x180, LRU-cached). It's a reserved TLD, so it never hits the network.

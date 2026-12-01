@@ -1,5 +1,7 @@
 /* Home screen logic. Talks to the native side through window.TV (see MainActivity.Bridge).
- * When opened in a desktop browser (no window.TV) it uses a mock so you can design the UI on a PC. */
+ * When opened in a desktop browser (no window.TV) it uses a mock so you can design the UI on a PC.
+ *
+ * Layers, top to bottom: dialog → Apps panel → home. D-pad focus never leaves the topmost open layer. */
 (function () {
   "use strict";
 
@@ -8,9 +10,12 @@
   var HIDDEN_KEY = "hiddenApps";
 
   var tilesEl = document.getElementById("tiles");
+  var panel = document.getElementById("panel");
+  var sysEl = document.getElementById("sys");
   var appsEl = document.getElementById("apps");
   var dialog = document.getElementById("dialog");
   var showHidden = false;
+  var panelReturnFocus = null;
 
   document.getElementById("brand").textContent = cfg.title || "Home";
   document.title = cfg.title || "Home";
@@ -34,7 +39,14 @@
   tick();
   setInterval(tick, 15000);
 
-  // ── main tiles ───────────────────────────────────────────────────────────────
+  // ── actions shared by home tiles and panel items ─────────────────────────────
+  function runAction(action) {
+    if (action === "settings") TV.openSettings();
+    else if (action === "drm") TV.openDrmCheck();
+    else if (action === "apps") openPanel();
+  }
+
+  // ── home tiles ───────────────────────────────────────────────────────────────
   function renderTiles() {
     tilesEl.innerHTML = "";
     cfg.tiles.forEach(function (t) {
@@ -59,7 +71,7 @@
   }
 
   function activateTile(t) {
-    if (t.action === "settings") { TV.openSettings(); return; }
+    if (t.action) { runAction(t.action); return; }
     if (t.packages) {
       var pkg = TV.firstInstalled(JSON.stringify(t.packages));
       if (pkg && TV.launchApp(pkg)) return;
@@ -69,15 +81,22 @@
       TV.openWeb(t.web, t.ua || "default", t.cursor !== false);
       return;
     }
-    if (t.install) {
-      ask(t.name + " isn't installed. It can't run as a web page because of its DRM, so the official app is needed.",
-        [["Open Play Store", function () { TV.openPlayStore(t.install); }], ["Cancel", null]]);
-      return;
-    }
     TV.toast(t.name + " is not installed");
   }
 
-  // ── all apps ─────────────────────────────────────────────────────────────────
+  // ── Apps panel ───────────────────────────────────────────────────────────────
+  function renderSys() {
+    sysEl.innerHTML = "";
+    (cfg.panelItems || []).forEach(function (item) {
+      var el = document.createElement("div");
+      el.className = "tile";
+      el.tabIndex = 0;
+      el.textContent = item.name;
+      el.onclick = function () { runAction(item.action); };
+      sysEl.appendChild(el);
+    });
+  }
+
   var lastAppsSignature = "";
 
   // force=false: skip the DOM rebuild when the installed apps haven't changed (cheap resume).
@@ -120,6 +139,20 @@
     return true;
   }
 
+  function openPanel() {
+    panelReturnFocus = document.activeElement;
+    renderApps(false);
+    panel.hidden = false;
+    appsEl.scrollTop = 0;
+    focusFirst(sysEl);
+  }
+  function closePanel() {
+    panel.hidden = true;
+    if (showHidden) { showHidden = false; renderApps(true); }
+    if (panelReturnFocus && tilesEl.contains(panelReturnFocus)) panelReturnFocus.focus();
+    else focusFirst(tilesEl);
+  }
+
   function toggleHide(pkg) {
     var list = loadHidden();
     var i = list.indexOf(pkg);
@@ -149,13 +182,17 @@
   }
   function closeDialog() {
     dialog.hidden = true;
-    if (dialogReturnFocus) dialogReturnFocus.focus();
+    if (dialogReturnFocus && document.body.contains(dialogReturnFocus)) dialogReturnFocus.focus();
   }
 
-  // ── spatial D-pad navigation ─────────────────────────────────────────────────
+  // ── spatial D-pad navigation (scoped to the topmost open layer) ──────────────
+  function activeLayer() {
+    if (!dialog.hidden) return dialog;
+    if (!panel.hidden) return panel;
+    return tilesEl;
+  }
   function focusables() {
-    var scope = dialog.hidden ? document : dialog;
-    return Array.prototype.slice.call(scope.querySelectorAll(".tile"));
+    return Array.prototype.slice.call(activeLayer().querySelectorAll(".tile"));
   }
   function focusFirst(container) {
     var el = container.querySelector(".tile");
@@ -207,41 +244,46 @@
   // ── hooks called from MainActivity ───────────────────────────────────────────
   window.onBackPressed = function () {
     if (!dialog.hidden) { closeDialog(); return; }
-    if (showHidden) { showHidden = false; renderApps(true); }
+    if (!panel.hidden) { closePanel(); return; }
     focusFirst(tilesEl);
   };
   window.onMenuPressed = function () {
     var el = document.activeElement;
-    if (el && el.dataset && el.dataset.pkg) {
-      var pkg = el.dataset.pkg;
-      var label = el.querySelector(".label").textContent;
-      var hidden = loadHidden().indexOf(pkg) !== -1;
-      ask(label, [
-        [hidden ? "Unhide" : "Hide from home", function () { toggleHide(pkg); }],
-        ["App info", function () { TV.openAppInfo(pkg); }],
-        [showHidden ? "Hide hidden apps" : "Show hidden apps", function () { showHidden = !showHidden; renderApps(true); focusFirst(appsEl); }],
-        ["Cancel", null]
-      ]);
-    }
+    if (!dialog.hidden || panel.hidden || !el || !el.dataset || !el.dataset.pkg) return;
+    var pkg = el.dataset.pkg;
+    var label = el.querySelector(".label").textContent;
+    var hidden = loadHidden().indexOf(pkg) !== -1;
+    ask(label, [
+      [hidden ? "Unhide" : "Hide", function () { toggleHide(pkg); }],
+      ["App info", function () { TV.openAppInfo(pkg); }],
+      [showHidden ? "Hide hidden apps" : "Show hidden apps", function () { showHidden = !showHidden; renderApps(true); focusFirst(appsEl); }],
+      ["Cancel", null]
+    ]);
   };
   window.onHomePressed = function () {
-    if (!dialog.hidden) closeDialog();
+    // Home always lands on the home screen, closing any dialog or panel.
+    if (!dialog.hidden) dialog.hidden = true;
+    if (!panel.hidden) closePanel();
     focusFirst(tilesEl);
   };
   window.onLauncherResume = function () {
     // Apps may have been installed/removed while we were away. Rebuild only if something changed,
-    // so coming back home is instant on a slow box.
-    var focusedPkg = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.pkg;
-    var tileIndex = Array.prototype.indexOf.call(tilesEl.children, document.activeElement);
+    // so coming back is instant on a slow box. Keep whatever the user had focused.
+    var focused = document.activeElement;
+    var focusedPkg = focused && focused.dataset && focused.dataset.pkg;
+    var tileIndex = Array.prototype.indexOf.call(tilesEl.children, focused);
+    var sysIndex = Array.prototype.indexOf.call(sysEl.children, focused);
     renderTiles();
     var rebuilt = renderApps(false);
     if (tileIndex >= 0 && tilesEl.children[tileIndex]) tilesEl.children[tileIndex].focus();
+    else if (sysIndex >= 0 && sysEl.children[sysIndex]) sysEl.children[sysIndex].focus();
     else if (focusedPkg && appsEl.querySelector('[data-pkg="' + focusedPkg + '"]'))
       appsEl.querySelector('[data-pkg="' + focusedPkg + '"]').focus();
-    else if (rebuilt || !document.activeElement || document.activeElement === document.body) focusFirst(tilesEl);
+    else if (rebuilt || !focused || focused === document.body) focusFirst(panel.hidden ? tilesEl : sysEl);
   };
 
   renderTiles();
+  renderSys();
   renderApps(true);
   focusFirst(tilesEl);
 
@@ -259,8 +301,8 @@
       firstInstalled: function (j) { var l = JSON.parse(j); for (var i = 0; i < l.length; i++) if (installed.indexOf(l[i]) !== -1) return l[i]; return ""; },
       launchApp: function (p) { console.log("launch", p); return installed.indexOf(p) !== -1; },
       openWeb: function (u, ua, c) { console.log("web", u, ua, c); },
-      openPlayStore: function (p) { console.log("store", p); },
       openSettings: function () { console.log("settings"); },
+      openDrmCheck: function () { console.log("drm"); },
       openAppInfo: function (p) { console.log("info", p); },
       listApps: function () { return JSON.stringify(fake); },
       appIcon: function () { return ""; },

@@ -1,6 +1,8 @@
 /*
  * ─── EDIT THIS FILE TO CUSTOMISE YOUR HOME SCREEN ──────────────────────────────
  *
+ * The home screen shows only `tiles`. Every other app lives in the Apps panel.
+ *
  * Each tile tries `packages` in order and launches the first one installed.
  * If none is installed it falls back to `web` (opened in the built-in browser),
  * or offers to install `install` from the Play Store.
@@ -65,13 +67,18 @@ window.LAUNCHER_CONFIG = {
       cursor: true
     },
     {
-      id: "settings",
-      name: "Settings",
+      id: "apps",
+      name: "Apps",
       color: "#3A3F55",
-      action: "settings"
+      action: "apps"          // opens the Apps panel
     }
   ],
-  // Packages never shown in the "All apps" row (in addition to ones you hide with Menu).
+  // Fixed items at the top of the Apps panel. action: "settings" | "drm".
+  panelItems: [
+    { name: "Settings", action: "settings" },
+    { name: "DRM check", action: "drm" }
+  ],
+  // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [
     "com.android.vending.billing",
     "com.google.android.tvrecommendations"

@@ -16,16 +16,18 @@
   </header>
 
   <main>
-    <section>
-      <h2>Watch</h2>
-      <div class="row hero" id="tiles"></div>
-    </section>
-
-    <section>
-      <h2>All apps <span class="hint">Menu = hide · Menu on a hidden app = unhide</span></h2>
-      <div class="row grid" id="apps"></div>
-    </section>
+    <div class="row hero" id="tiles"></div>
   </main>
+
+  <!-- Apps panel: everything that isn't a main feature. Opened from the Apps tile; Back closes it. -->
+  <div class="panel" id="panel" hidden>
+    <header class="panel-top">
+      <h1>Apps</h1>
+      <span class="hint">Menu on an app: hide, unhide or app info · Back to close</span>
+    </header>
+    <div class="row sys" id="sys"></div>
+    <div class="row grid" id="apps"></div>
+  </div>
 
   <div class="dialog" id="dialog" hidden>
     <div class="card">

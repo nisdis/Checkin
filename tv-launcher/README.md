@@ -9,8 +9,7 @@ A replacement home screen for generic Android TV boxes. The native app is a thin
 | Prime Video | Opens the native Prime Video app. Offers the Play Store if it's missing. |
 | YouTube | SmartTube → official YouTube TV → `youtube.com/tv` in the built‑in browser with a TV user agent. |
 | Browser | Built‑in browser. D‑pad moves a mouse pointer, OK clicks, pushing against an edge scrolls, **Menu** opens the address bar, **Back** goes back. |
-| Settings | Android settings. |
-| All apps | Every installed app. **Menu** on one lets you hide it, open App info, or show hidden apps. |
+| Apps | Opens the Apps panel: **Settings**, **DRM check**, then every other installed app. **Menu** on an app lets you hide it, open App info, or show hidden apps. **Back** closes the panel. |
 
 ### Why Netflix/Prime aren't "web UIs"
 Their streams are Widevine‑DRM protected. Netflix refuses to play in an Android WebView, and Prime in a

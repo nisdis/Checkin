@@ -35,24 +35,20 @@ html, body {
 #time { font-size: 2.6vw; font-weight: 300; }
 #date { font-size: 1vw; color: var(--muted); }
 
+/* Home: only the main tiles, centred vertically. */
 main {
-  height: 84vh;
-  overflow: hidden;
-  padding: 0 5vw 5vh;
+  height: 80vh;
+  display: flex;
+  align-items: center;
+  padding: 0 5vw 8vh;
 }
 
-h2 {
-  font-size: 1.3vw;
-  font-weight: 500;
-  color: var(--muted);
-  margin: 3vh 0 1.6vh;
-}
-.hint { font-size: .8vw; opacity: .6; margin-left: 1vw; font-weight: 400; }
+.hint { font-size: .9vw; color: var(--muted); font-weight: 400; }
 
 /* No flex `gap` or `inset`: the box's WebView is Chrome 83 (flex gap needs 84, inset needs 87). */
 .row { display: flex; }
 .row > .tile { margin: 0 1.6vw 1.6vw 0; }
-.grid { flex-wrap: wrap; max-height: 48vh; overflow: hidden; scroll-behavior: smooth;
+.grid { flex-wrap: wrap; overflow: hidden; scroll-behavior: smooth;
         padding: 1.2vw; margin: -1.2vw; }  /* room so the focus ring/scale isn't clipped */
 
 /* Focus effect animates only transform + opacity, which the GPU composites without
@@ -82,7 +78,7 @@ h2 {
 /* Big "Watch" tiles */
 .hero .tile {
   width: 16.4vw;
-  height: 9.2vw;
+  height: 11vw;
   display: flex;
   align-items: flex-end;
   padding: 1vw 1.2vw;
@@ -128,8 +124,33 @@ h2 {
 }
 .grid .tile.hidden-app { opacity: .35; }
 
+/* Apps panel: full-screen layer above home. */
+.panel {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10;
+  background: var(--bg);
+  padding: 4vh 5vw 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel[hidden] { display: none; }
+.panel-top { display: flex; align-items: baseline; margin-bottom: 3vh; }
+.panel-top h1 { font-size: 2.2vw; font-weight: 700; margin: 0 1.6vw 0 0; }
+.sys { margin-bottom: 1.6vh; }
+.sys .tile {
+  min-width: 12vw;
+  padding: 1vw 1.6vw;
+  background: #2a2f4a;
+  font-size: 1.1vw;
+  font-weight: 500;
+  text-align: center;
+}
+.panel .grid { flex: 1; min-height: 0; margin-bottom: 0; padding-bottom: 6vh;
+               scroll-padding: 2vw 0 4vh; }  /* keep the scaled, focused tile fully on screen when scrolling */
+
 .dialog {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 20;
   background: rgba(0,0,0,.7);
   display: flex; align-items: center; justify-content: center;
 }

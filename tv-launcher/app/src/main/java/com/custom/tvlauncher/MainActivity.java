@@ -285,6 +285,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openDrmCheck() {
+            runOnUiThread(() -> startActivity(new Intent(MainActivity.this, DrmInfoActivity.class)));
+        }
+
+        @JavascriptInterface
         public void openAppInfo(String pkg) {
             runOnUiThread(() -> {
                 try {
