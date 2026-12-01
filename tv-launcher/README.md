@@ -31,7 +31,7 @@ on your own computer and store it as GitHub secrets (it never goes in the repo):
 ```sh
 keytool -genkeypair -keystore sideload.jks -storetype PKCS12 -alias tvlauncher \
         -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TV Launcher"
-base64 -w0 sideload.jks > sideload.b64      # macOS: base64 -i sideload.jks -o sideload.b64
+openssl base64 -A -in sideload.jks -out sideload.b64   # one line, works on macOS and Linux
 ```
 In GitHub: **Settings → Secrets and variables → Actions → New repository secret**:
 * `TV_KEYSTORE_B64`: the contents of `sideload.b64`
