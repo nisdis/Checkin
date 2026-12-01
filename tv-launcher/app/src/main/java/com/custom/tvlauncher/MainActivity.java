@@ -172,10 +172,23 @@ public class MainActivity extends Activity {
     }
 
     void openBrowser(String url, String uaMode, boolean cursor) {
+        openBrowser(null, url, uaMode, cursor);
+    }
+
+    /**
+     * key != null: the site runs in its own task, keyed by the intent data ("tvweb://<key>").
+     * Pressing Home leaves it running in the background, and opening the same tile again
+     * brings back the existing page (still signed in, same place) instead of starting over.
+     */
+    void openBrowser(String key, String url, String uaMode, boolean cursor) {
         Intent i = new Intent(this, BrowserActivity.class);
         i.putExtra(BrowserActivity.EXTRA_URL, url);
         i.putExtra(BrowserActivity.EXTRA_UA, uaMode);
         i.putExtra(BrowserActivity.EXTRA_CURSOR, cursor);
+        if (key != null && key.matches("[a-z0-9_-]+")) {
+            i.setData(Uri.parse("tvweb://" + key));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
+        }
         startActivity(i);
     }
 
@@ -252,6 +265,13 @@ public class MainActivity extends Activity {
             } catch (ActivityNotFoundException e) {
                 return false;
             }
+        }
+
+        /** A web tile that keeps its own running page (see openBrowser(key, ...)). */
+        @JavascriptInterface
+        public void openWebApp(String key, String url, String uaMode, boolean cursor) {
+            if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
+            runOnUiThread(() -> openBrowser(key, url, uaMode, cursor));
         }
 
         /** uaMode: "tv" (YouTube TV style), "desktop", or "default". */

@@ -27,13 +27,14 @@ There are no automated tests. The home UI can be checked in a desktop browser or
   - `config.js` defines the tiles and the panel items.
   - `app.js` does the rendering and spatial D-pad navigation (edge-based nearest-neighbour, which avoids tiles in other rows).
   - `style.css` uses only vw/vh units, so the same layout fits 720p and 1080p.
-- **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openPlayStore`, `openSettings`, `openDrmCheck`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
+- **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openWebApp`, `openPlayStore`, `openSettings`, `openDrmCheck`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
   - Key events the page can't see are forwarded as JS hooks: Back → `onBackPressed`, Menu → `onMenuPressed`, Home while already home → `onHomePressed` (via `onNewIntent`), and resume → `onLauncherResume`, which re-renders so newly installed or removed apps appear.
   - The launcher swallows Back and never finishes itself.
 - **App icons are not passed through the bridge.** `TV.appIcon(pkg)` returns `https://icon.invalid/<pkg>`, which `MainActivity.shouldInterceptRequest` serves as a WEBP (max 320x180, LRU-cached). It's a reserved TLD, so it never hits the network.
 - **Performance on a slow GPU:** focus effects animate only `transform`/`opacity` (the ring is a `::after` box-shadow faded via opacity). Don't animate `box-shadow` or add `will-change` to every tile. `onLauncherResume` rebuilds the app grid only when the app-list signature changes.
 - **Security boundary:** the bridge exists only in the home WebView. Any navigation to a non-`file:///android_asset/` URL is redirected to `BrowserActivity`, which has no bridge, no file access, and grants only `PROTECTED_MEDIA_ID`. Keep it that way when adding bridge methods.
 - **`BrowserActivity`** is the TV browser.
+  - **Web tiles run like apps.** `TV.openWebApp(tileId, ...)` starts `BrowserActivity` with data `tvweb://<tileId>` and `FLAG_ACTIVITY_NEW_DOCUMENT`, so each site has its own task. Home leaves it in the background, and opening the tile again resumes the same page without reloading it. Back at the first page calls `moveTaskToBack` instead of `finish`. `onStop` pauses any `<video>`/`<audio>` and flushes cookies, and `onPause` flushes cookies too. Plain `openWeb` links (no key) still close on Back. Logcat tag `TvBrowser` logs the cookie count per page load (names/values are never logged).
   - In cursor mode, `CursorView` draws the pointer and D-pad presses move it. OK sends a synthesised touch down/up at the pointer position, and pushing against an edge scrolls the page.
   - Menu opens the URL bar. The Info, Guide or red key toggles cursor mode.
   - Intent extras `url` / `ua` (`tv` | `linux` | `desktop` | `default`) / `cursor` choose the behaviour. youtube.com/tv needs `ua: "tv"` and `cursor: false`.

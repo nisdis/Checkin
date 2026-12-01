@@ -3,6 +3,7 @@ package com.custom.tvlauncher;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -83,6 +84,14 @@ public class BrowserActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String pageUrl) {
+                // Diagnostic for "signed out every time": how many cookies the site has (no values).
+                String c = CookieManager.getInstance().getCookie(pageUrl);
+                int n = (c == null || c.isEmpty()) ? 0 : c.split(";").length;
+                android.util.Log.i("TvBrowser", "loaded " + android.net.Uri.parse(pageUrl).getHost() + ", cookies: " + n);
+            }
+
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap favicon) {
                 if (spoof != null) spoof.onPageStarted(view, pageUrl, favicon);
@@ -203,6 +212,9 @@ public class BrowserActivity extends Activity {
             if (!down) {
                 if (fullscreenView != null) exitFullscreen();
                 else if (web.canGoBack()) web.goBack();
+                // A site tile (own task): keep it alive in the background like an app, so the
+                // next visit resumes signed in, at the same place. Plain links still close.
+                else if (getIntent().getData() != null) moveTaskToBack(true);
                 else finish();
             }
             return true;
@@ -280,7 +292,23 @@ public class BrowserActivity extends Activity {
     protected void onPause() {
         super.onPause();
         web.onPause();
+        // Persist the sign-in right away rather than on WebView's periodic write.
         CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Leaving the page running in the background must not leave video/audio playing.
+        web.evaluateJavascript(
+                "document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})", null);
+        CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Same tile opened again: keep the existing page (and sign-in) instead of reloading.
     }
 
     @Override
