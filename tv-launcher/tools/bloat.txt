@@ -1,0 +1,25 @@
+# One package per line. Anything after # is ignored.
+# Generate the real list for YOUR box first:  ./debloat.sh <box-ip>
+# Names below are common on generic Amlogic/Allwinner boxes — uncomment only the
+# ones that actually appear in your packages-*.txt dump.
+
+# ── Stock launchers: disable ONLY after the custom launcher is installed and works ──
+# com.google.android.tvlauncher
+# com.google.android.leanbacklauncher
+# com.droidlogic.launcher
+# com.droidlogic.mboxlauncher
+# com.softwinner.launcher
+# com.android.launcher3
+
+# ── Google TV extras you may not want ──
+# com.google.android.tvrecommendations
+# com.google.android.katniss              # Google Assistant / voice search
+# com.google.android.play.games
+# com.google.android.youtube.tvmusic
+# com.google.android.videos
+
+# ── Vendor junk often preloaded on no-name boxes ──
+# com.droidlogic.appinstall
+# com.droidlogic.otaupgrade               # vendor OTA (no real updates for these boxes)
+# com.android.dreams.basic
+# com.android.dreams.phototable

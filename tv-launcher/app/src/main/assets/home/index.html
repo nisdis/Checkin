@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand" id="brand">Home</div>
+    <div class="clock">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Watch</h2>
+      <div class="row hero" id="tiles"></div>
+    </section>
+
+    <section>
+      <h2>All apps <span class="hint">Menu = hide · Menu on a hidden app = unhide</span></h2>
+      <div class="row grid" id="apps"></div>
+    </section>
+  </main>
+
+  <div class="dialog" id="dialog" hidden>
+    <div class="card">
+      <p id="dialog-text"></p>
+      <div class="actions" id="dialog-actions"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
