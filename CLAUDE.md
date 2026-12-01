@@ -38,7 +38,7 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 ### Constraints
 - **Netflix and Prime Video must launch their native apps.** Their Widevine DRM blocks WebView playback, so they deliberately have no `web` fallback in `config.js`. Don't add one.
 - Hidden apps live in WebView `localStorage` (`hiddenApps`), and every storage access is wrapped in try/catch.
-- **The box's WebView is Chrome 83.** All home-page HTML/CSS/JS must run on it: ES2017-safe JS (no optional chaining or `??`), no flexbox `gap` (needs 84) and no `inset` (needs 87). Spacing is done with margins. `minSdk 21`.
+- **The box's fallback WebView is Chrome 83.** (Mulch 131 is currently active, but the stock 83 stays installed underneath.) All home-page HTML/CSS/JS must run on it: ES2017-safe JS (no optional chaining or `??`), no flexbox `gap` (needs 84) and no `inset` (needs 87). Spacing is done with margins. `minSdk 21`.
 
 ### tools/ (ADB debloat)
 - `debloat.sh <ip>` only dumps the package list and the device properties.
@@ -48,6 +48,8 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 
 ## Device facts (verified via adb)
 - `ro.board.platform` = `s4` (S905W2: Cortex-A35, Mali-G31). The box's printed specs (A53 / Mali-450 / "Android 13") are wrong.
+- 32-bit Android userspace only: `ro.product.cpu.abilist` = `armeabi-v7a,armeabi`. Any bundled native code (e.g. GeckoView) must be armeabi-v7a.
+- WebView providers accepted by the box: `com.android.webview` (stock, 83.0.4103.120), `org.bromite.webview`, `us.spotco.mulch_wv`. Google's `com.google.android.webview` is not accepted. Active: Mulch 131.0.6778.200, which is discontinued, so GeckoView in `BrowserActivity` is the route to a maintained browser engine.
 - MemTotal 3,840,880 kB; `mmcblk0` = 30,535,680 1K-blocks.
 - For alternative OSes, CoreELEC "Amlogic-ne" with the S905W2 4 GB dtb is the viable route, booted from USB, which works more reliably on S905W2 boxes than SD. Armbian and standard Linux kernels have no usable S905W2 support (headless only, no HDMI).
 - Never install anything to eMMC without a `dd` backup of `mmcblk0`, `mmcblk0boot0` and `mmcblk0boot1`.
