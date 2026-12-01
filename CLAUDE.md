@@ -28,6 +28,8 @@ There are no automated tests. The home UI can be checked in a desktop browser or
 - **JS ↔ native bridge** is `MainActivity.Bridge`, exposed to the page as `window.TV`: `firstInstalled`, `launchApp`, `openWeb`, `openPlayStore`, `openSettings`, `openAppInfo`, `listApps`, `appIcon`, `toast`.
   - Key events the page can't see are forwarded as JS hooks: Back → `onBackPressed`, Menu → `onMenuPressed`, Home while already home → `onHomePressed` (via `onNewIntent`), and resume → `onLauncherResume`, which re-renders so newly installed or removed apps appear.
   - The launcher swallows Back and never finishes itself.
+- **App icons are not passed through the bridge.** `TV.appIcon(pkg)` returns `https://icon.invalid/<pkg>`, which `MainActivity.shouldInterceptRequest` serves as a WEBP (max 320x180, LRU-cached). It's a reserved TLD, so it never hits the network.
+- **Performance on a slow GPU:** focus effects animate only `transform`/`opacity` (the ring is a `::after` box-shadow faded via opacity). Don't animate `box-shadow` or add `will-change` to every tile. `onLauncherResume` rebuilds the app grid only when the app-list signature changes.
 - **Security boundary:** the bridge exists only in the home WebView. Any navigation to a non-`file:///android_asset/` URL is redirected to `BrowserActivity`, which has no bridge, no file access, and grants only `PROTECTED_MEDIA_ID`. Keep it that way when adding bridge methods.
 - **`BrowserActivity`** is the TV browser.
   - In cursor mode, `CursorView` draws the pointer and D-pad presses move it. OK sends a synthesised touch down/up at the pointer position, and pushing against an edge scrolls the page.

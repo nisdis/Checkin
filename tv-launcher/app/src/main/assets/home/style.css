@@ -55,18 +55,29 @@ h2 {
 .grid { flex-wrap: wrap; max-height: 48vh; overflow: hidden; scroll-behavior: smooth;
         padding: 1.2vw; margin: -1.2vw; }  /* room so the focus ring/scale isn't clipped */
 
+/* Focus effect animates only transform + opacity, which the GPU composites without
+   repainting. Animating box-shadow repaints every frame and stutters on the Mali-G31. */
 .tile {
   position: relative;
   border-radius: var(--radius);
   outline: none;
-  transition: transform .15s ease, box-shadow .15s ease;
-  will-change: transform;
+  transition: transform .15s ease;
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 .25vw var(--focus), 0 1.4vw 3vw rgba(0,0,0,.6);
+  opacity: 0;
+  transition: opacity .15s ease;
+  pointer-events: none;
 }
 .tile:focus, .tile.focused {
   transform: scale(1.08);
-  box-shadow: 0 0 0 .25vw var(--focus), 0 1.4vw 3vw rgba(0,0,0,.6);
   z-index: 2;
 }
+.tile:focus::after, .tile.focused::after { opacity: 1; }
 
 /* Big "Watch" tiles */
 .hero .tile {
@@ -93,7 +104,6 @@ h2 {
   width: 12vw;
   height: 6.75vw;
   background: #1d2136;
-  overflow: hidden;
 }
 .grid .tile img {
   width: 100%;
@@ -101,6 +111,8 @@ h2 {
   object-fit: contain;
   background: #232842;
   border: 0;
+  border-radius: inherit;   /* rounds the icon without overflow:hidden, which would clip the focus ring */
+  display: block;
 }
 .grid .tile img:not([src]) { visibility: hidden; }
 .grid .tile .label {
@@ -109,6 +121,7 @@ h2 {
   padding: .35vw .6vw;
   font-size: .85vw;
   background: linear-gradient(transparent, rgba(0,0,0,.85));
+  border-radius: 0 0 var(--radius) var(--radius);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -8,16 +8,17 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.util.Base64;
+import android.os.Build;
+import android.util.LruCache;
 import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -26,9 +27,11 @@ import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,8 +47,21 @@ public class MainActivity extends Activity {
 
     private static final String HOME_URL = "file:///android_asset/home/index.html";
 
+    /**
+     * App icons are served to the page as normal image URLs on this host, intercepted
+     * natively. The WebView decodes them off the main thread and caches them, which is
+     * far cheaper than passing base64 strings through the JS bridge. ".invalid" is a
+     * reserved TLD, so nothing can ever reach the network.
+     */
+    static final String ICON_PREFIX = "https://icon.invalid/";
+    private static final int ICON_MAX_W = 320, ICON_MAX_H = 180;
+
     private WebView web;
-    private final Map<String, String> iconCache = new HashMap<>();
+    /** Encoded WEBP bytes keyed by package; ~8 MB budget. */
+    private final LruCache<String, byte[]> iconCache = new LruCache<String, byte[]>(8 * 1024 * 1024) {
+        @Override
+        protected int sizeOf(String key, byte[] value) { return value.length; }
+    };
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -74,6 +90,23 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return redirectExternal(url);
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                String url = req.getUrl().toString();
+                if (!url.startsWith(ICON_PREFIX)) return null;
+                String pkg = url.substring(ICON_PREFIX.length());
+                byte[] data = pkg.matches("[A-Za-z0-9_.]+") ? iconBytes(pkg) : null;
+                if (data == null) {
+                    return new WebResourceResponse("image/webp", null, 404, "Not Found",
+                            Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Cache-Control", "max-age=86400");
+                headers.put("Access-Control-Allow-Origin", "*");
+                return new WebResourceResponse("image/webp", null, 200, "OK", headers,
+                        new ByteArrayInputStream(data));
             }
         });
 
@@ -158,33 +191,38 @@ public class MainActivity extends Activity {
         return i;
     }
 
-    private String iconDataUri(String pkg) {
-        String cached = iconCache.get(pkg);
+    /** Banner (or icon) for a package, scaled to at most 320x180 and encoded as WEBP. */
+    @SuppressWarnings("deprecation")
+    private byte[] iconBytes(String pkg) {
+        byte[] cached = iconCache.get(pkg);
         if (cached != null) return cached;
         PackageManager pm = getPackageManager();
-        Drawable d = null;
+        Drawable d;
         try {
             d = pm.getApplicationBanner(pkg);
             if (d == null) d = pm.getApplicationIcon(pkg);
         } catch (PackageManager.NameNotFoundException e) {
-            return "";
+            return null;
         }
-        Bitmap bmp;
-        if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
-            bmp = ((BitmapDrawable) d).getBitmap();
-        } else {
-            int w = Math.max(1, Math.min(d.getIntrinsicWidth() > 0 ? d.getIntrinsicWidth() : 192, 640));
-            int h = Math.max(1, Math.min(d.getIntrinsicHeight() > 0 ? d.getIntrinsicHeight() : 192, 360));
-            bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(bmp);
-            d.setBounds(0, 0, w, h);
-            d.draw(c);
-        }
+        int iw = d.getIntrinsicWidth() > 0 ? d.getIntrinsicWidth() : 192;
+        int ih = d.getIntrinsicHeight() > 0 ? d.getIntrinsicHeight() : 192;
+        float scale = Math.min(1f, Math.min((float) ICON_MAX_W / iw, (float) ICON_MAX_H / ih));
+        int w = Math.max(1, Math.round(iw * scale));
+        int h = Math.max(1, Math.round(ih * scale));
+
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        d.setBounds(0, 0, w, h);
+        d.draw(c);
+
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-        String uri = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
-        iconCache.put(pkg, uri);
-        return uri;
+        Bitmap.CompressFormat fmt = Build.VERSION.SDK_INT >= 30
+                ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP;
+        bmp.compress(fmt, 85, out);
+        bmp.recycle();
+        byte[] bytes = out.toByteArray();
+        iconCache.put(pkg, bytes);
+        return bytes;
     }
 
     /** Everything the HTML page is allowed to ask for. Called on a WebView background thread. */
@@ -283,9 +321,10 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        /** URL the page can use as an <img src>; served by shouldInterceptRequest. */
         @JavascriptInterface
         public String appIcon(String pkg) {
-            return iconDataUri(pkg);
+            return ICON_PREFIX + pkg;
         }
 
         @JavascriptInterface

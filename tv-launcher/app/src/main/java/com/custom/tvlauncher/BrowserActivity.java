@@ -74,6 +74,9 @@ public class BrowserActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        // Pre-raster content just outside the viewport: smoother D-pad/edge scrolling on a slow GPU,
+        // affordable with 4 GB RAM.
+        if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
         if ("tv".equals(ua)) s.setUserAgentString(UA_TV);
         else if ("desktop".equals(ua)) s.setUserAgentString(UA_DESKTOP);
         CookieManager.getInstance().setAcceptCookie(true);

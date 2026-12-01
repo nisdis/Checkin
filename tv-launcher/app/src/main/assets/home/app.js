@@ -74,13 +74,20 @@
   }
 
   // ── all apps ─────────────────────────────────────────────────────────────────
-  function renderApps() {
+  var lastAppsSignature = "";
+
+  // force=false: skip the DOM rebuild when the installed apps haven't changed (cheap resume).
+  function renderApps(force) {
     var hidden = loadHidden().concat(cfg.hiddenApps || []);
     var apps = [];
     try { apps = JSON.parse(TV.listApps()); } catch (e) {}
     apps.sort(function (a, b) { return a.label.localeCompare(b.label); });
 
-    appsEl.innerHTML = "";
+    var signature = JSON.stringify(apps) + "|" + hidden.join(",") + "|" + showHidden;
+    if (!force && signature === lastAppsSignature) return false;
+    lastAppsSignature = signature;
+
+    var frag = document.createDocumentFragment();
     apps.forEach(function (a) {
       var isHidden = hidden.indexOf(a.pkg) !== -1;
       if (isHidden && !showHidden) return;
@@ -88,30 +95,25 @@
       el.className = "tile" + (isHidden ? " hidden-app" : "");
       el.tabIndex = 0;
       el.dataset.pkg = a.pkg;
+      // Icons are real image URLs served natively: decoded off-thread and cached by the WebView.
       var img = document.createElement("img");
       img.alt = "";
       img.loading = "lazy";
+      img.decoding = "async";
+      img.onerror = function () { img.style.visibility = "hidden"; };
+      var src = TV.appIcon(a.pkg);
+      if (src) img.src = src;
       var label = document.createElement("div");
       label.className = "label";
       label.textContent = a.label;
       el.appendChild(img);
       el.appendChild(label);
       el.onclick = function () { if (!TV.launchApp(a.pkg)) TV.toast("Can't open " + a.label); };
-      appsEl.appendChild(el);
+      frag.appendChild(el);
     });
-    loadIcons();
-  }
-
-  // Icons are fetched one per frame so the screen stays responsive on slow boxes.
-  function loadIcons() {
-    var imgs = Array.prototype.slice.call(appsEl.querySelectorAll("img:not([src])"));
-    (function next() {
-      var img = imgs.shift();
-      if (!img) return;
-      var src = TV.appIcon(img.parentNode.dataset.pkg);
-      if (src) img.src = src;
-      requestAnimationFrame(next);
-    })();
+    appsEl.innerHTML = "";
+    appsEl.appendChild(frag);
+    return true;
   }
 
   function toggleHide(pkg) {
@@ -119,7 +121,7 @@
     var i = list.indexOf(pkg);
     if (i === -1) list.push(pkg); else list.splice(i, 1);
     saveHidden(list);
-    renderApps();
+    renderApps(true);
     focusFirst(appsEl);
   }
 
@@ -201,7 +203,7 @@
   // ── hooks called from MainActivity ───────────────────────────────────────────
   window.onBackPressed = function () {
     if (!dialog.hidden) { closeDialog(); return; }
-    if (showHidden) { showHidden = false; renderApps(); }
+    if (showHidden) { showHidden = false; renderApps(true); }
     focusFirst(tilesEl);
   };
   window.onMenuPressed = function () {
@@ -213,7 +215,7 @@
       ask(label, [
         [hidden ? "Unhide" : "Hide from home", function () { toggleHide(pkg); }],
         ["App info", function () { TV.openAppInfo(pkg); }],
-        [showHidden ? "Hide hidden apps" : "Show hidden apps", function () { showHidden = !showHidden; renderApps(); focusFirst(appsEl); }],
+        [showHidden ? "Hide hidden apps" : "Show hidden apps", function () { showHidden = !showHidden; renderApps(true); focusFirst(appsEl); }],
         ["Cancel", null]
       ]);
     }
@@ -223,19 +225,20 @@
     focusFirst(tilesEl);
   };
   window.onLauncherResume = function () {
-    // Apps may have been installed/removed while we were away.
+    // Apps may have been installed/removed while we were away. Rebuild only if something changed,
+    // so coming back home is instant on a slow box.
     var focusedPkg = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.pkg;
     var tileIndex = Array.prototype.indexOf.call(tilesEl.children, document.activeElement);
     renderTiles();
-    renderApps();
+    var rebuilt = renderApps(false);
     if (tileIndex >= 0 && tilesEl.children[tileIndex]) tilesEl.children[tileIndex].focus();
     else if (focusedPkg && appsEl.querySelector('[data-pkg="' + focusedPkg + '"]'))
       appsEl.querySelector('[data-pkg="' + focusedPkg + '"]').focus();
-    else focusFirst(tilesEl);
+    else if (rebuilt || !document.activeElement || document.activeElement === document.body) focusFirst(tilesEl);
   };
 
   renderTiles();
-  renderApps();
+  renderApps(true);
   focusFirst(tilesEl);
 
   // ── desktop preview mock ─────────────────────────────────────────────────────
