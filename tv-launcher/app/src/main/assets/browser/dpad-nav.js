@@ -201,13 +201,20 @@
     }
     var r = el.getBoundingClientRect();
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    // Click what a real mouse would hit: the deepest element at the tile's centre. Sites like
+    // Jellyfin listen higher up and look for the inner button ([data-action]) in the click's
+    // target, so clicking the outer tile box does nothing.
+    var target = el;
+    var hit = document.elementFromPoint(x, y);
+    if (hit && hit !== ring && el.contains(hit)) target = hit;
     var opts = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0 };
     // Some sites listen for pointer/mouse down instead of click.
-    try { el.dispatchEvent(new PointerEvent("pointerdown", opts)); } catch (e) {}
-    el.dispatchEvent(new MouseEvent("mousedown", opts));
-    try { el.dispatchEvent(new PointerEvent("pointerup", opts)); } catch (e) {}
-    el.dispatchEvent(new MouseEvent("mouseup", opts));
-    el.click();
+    try { target.dispatchEvent(new PointerEvent("pointerdown", opts)); } catch (e) {}
+    target.dispatchEvent(new MouseEvent("mousedown", opts));
+    try { target.dispatchEvent(new PointerEvent("pointerup", opts)); } catch (e) {}
+    target.dispatchEvent(new MouseEvent("mouseup", opts));
+    if (typeof target.click === "function") target.click();
+    else target.dispatchEvent(new MouseEvent("click", opts));   // e.g. SVG elements
     return true;
   }
 
