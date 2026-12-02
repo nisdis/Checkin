@@ -363,6 +363,20 @@ public class BrowserActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         // Same tile opened again: keep the existing page (and sign-in) instead of reloading.
+        // A page started by an older build may lack H.264 steering: it must run before the page's
+        // player starts, so register it and reload once.
+        if (codecScript == null && "h264".equals(intent.getStringExtra(EXTRA_CODECS))) {
+            setIntent(intent);
+            codecScript = readAsset("browser/codec-h264.js");
+            if (codecScript != null) {
+                if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, codecScript,
+                            java.util.Collections.singleton("*"));
+                    codecAtDocStart = true;
+                }
+                web.reload();
+            }
+        }
         // A page started by an older build may lack D-pad mode: turn it on now if the tile asks.
         if (dpadNavScript == null && "dpad".equals(intent.getStringExtra(EXTRA_NAV))) {
             setIntent(intent);

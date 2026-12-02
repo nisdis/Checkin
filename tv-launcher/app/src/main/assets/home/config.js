@@ -12,6 +12,8 @@
  *                       navigator.platform/userAgentData all agree)
  *           "desktop" → same, but Chrome on Windows
  *           "default" → normal Android WebView
+ *   codecs: "h264" → only H.264 video is offered to the site (smooth on this box;
+ *                    the default VP9/AV1/HEVC streams stutter in the browser)
  *   nav:    "dpad" → arrow keys jump between clickable items with a highlight, OK clicks
  *                    (Info/Guide/red key switches to the mouse pointer and back)
  *   cursor: true  → D-pad moves a mouse pointer (for normal websites)
@@ -43,6 +45,7 @@ window.LAUNCHER_CONFIG = {
       web: "https://www.primevideo.com",
       ua: "linux",
       nav: "dpad",
+      codecs: "h264",    // H.264 only: VP9/AV1/HEVC stutter in the browser on this box
       webExperimental: true
     },
     {
@@ -53,7 +56,8 @@ window.LAUNCHER_CONFIG = {
       packages: ["in.startv.hotstartvonly", "in.startv.hotstar"],
       web: "https://www.hotstar.com/in",   // confirmed: trailers and DRM movies play
       ua: "linux",
-      nav: "dpad"
+      nav: "dpad",
+      codecs: "h264"     // H.264 only: VP9/AV1/HEVC stutter in the browser on this box
     },
     {
       id: "youtube",
@@ -99,11 +103,7 @@ window.LAUNCHER_CONFIG = {
   // Fixed items at the top of the Apps panel. action: "settings" | "drm".
   panelItems: [
     { name: "Settings", action: "settings" },
-    { name: "DRM check", action: "drm" },
-    // A/B test for choppy playback: JioHotstar steered to H.264 streams (same sign-in).
-    // Remove once we know whether it helps; if it does, add codecs: "h264" to the main tile.
-    { id: "hotstar-h264", name: "JioHotstar (test: H.264)", web: "https://www.hotstar.com/in",
-      ua: "linux", nav: "dpad", codecs: "h264" }
+    { name: "DRM check", action: "drm" }
   ],
   // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [
