@@ -80,7 +80,9 @@
       if (t.webExperimental) TV.toast(t.name + " app not installed. Opening the website; playback may be blocked by DRM.");
       // Each web tile keeps its own running page: Home leaves it in the background, and the
       // tile resumes it (still signed in) instead of starting over.
-      TV.openWebApp(t.id, t.web, t.ua || "default", t.cursor !== false, t.emeShim !== false);
+      // nav "dpad": arrow keys jump between clickable items; otherwise `cursor` picks pointer vs raw keys.
+      var dpad = t.nav === "dpad";
+      TV.openWebApp(t.id, t.web, t.ua || "default", dpad ? false : t.cursor !== false, t.emeShim !== false, t.nav || "");
       return;
     }
     TV.toast(t.name + " is not installed");
@@ -304,7 +306,7 @@
       firstInstalled: function (j) { var l = JSON.parse(j); for (var i = 0; i < l.length; i++) if (installed.indexOf(l[i]) !== -1) return l[i]; return ""; },
       launchApp: function (p) { console.log("launch", p); return installed.indexOf(p) !== -1; },
       openWeb: function (u, ua, c) { console.log("web", u, ua, c); },
-      openWebApp: function (k, u, ua, c, shim) { console.log("webapp", k, u, ua, c, shim); },
+      openWebApp: function (k, u, ua, c, shim, nav) { console.log("webapp", k, u, ua, c, shim, nav); },
       openSettings: function () { console.log("settings"); },
       openDrmCheck: function () { console.log("drm"); },
       openAppInfo: function (p) { console.log("info", p); },

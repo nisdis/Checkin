@@ -37,6 +37,8 @@ public class BrowserActivity extends Activity {
     public static final String EXTRA_UA = "ua";
     public static final String EXTRA_CURSOR = "cursor";
     public static final String EXTRA_EME_SHIM = "emeShim";
+    /** "dpad": arrow keys jump between clickable items (assets/browser/dpad-nav.js). */
+    public static final String EXTRA_NAV = "nav";
 
     // YouTube only serves its 10-foot UI (youtube.com/tv) to TV-like user agents.
     private static final String UA_TV =
@@ -50,6 +52,8 @@ public class BrowserActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private boolean cursorEnabled;
     private DesktopSpoof spoof;   // non-null for "desktop" / "linux" UA modes
+    private String dpadNavScript; // non-null when D-pad navigation is enabled for this page
+    private boolean dpadNavAtDocStart;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -85,12 +89,25 @@ public class BrowserActivity extends Activity {
         // ua: "tv" (youtube.com/tv), "linux" (desktop Chrome on Linux), "desktop" (Chrome on Windows).
         if ("tv".equals(ua)) s.setUserAgentString(UA_TV);
         else if ("linux".equals(ua) || "desktop".equals(ua)) spoof = DesktopSpoof.apply(web, ua, getIntent().getBooleanExtra(EXTRA_EME_SHIM, true));
+        if ("dpad".equals(getIntent().getStringExtra(EXTRA_NAV))) {
+            dpadNavScript = readAsset("browser/dpad-nav.js");
+            if (dpadNavScript != null
+                    && androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                // Injected into every frame before page scripts; the script itself skips iframes.
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, dpadNavScript,
+                        java.util.Collections.singleton("*"));
+                dpadNavAtDocStart = true;
+            }
+        }
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String pageUrl) {
+                // Fallback for WebViews without document-start scripts (stock Chrome 83).
+                if (dpadNavScript != null && !dpadNavAtDocStart) view.evaluateJavascript(dpadNavScript, null);
+                if (dpadNavScript != null) syncDpadNav();
                 // Diagnostic for "signed out every time": how many cookies the site has (no values).
                 String c = CookieManager.getInstance().getCookie(pageUrl);
                 int n = (c == null || c.isEmpty()) ? 0 : c.split(";").length;
@@ -166,6 +183,25 @@ public class BrowserActivity extends Activity {
         web.requestFocus();
     }
 
+    /** D-pad navigation is active whenever the mouse pointer isn't. */
+    private void syncDpadNav() {
+        if (dpadNavScript == null) return;
+        web.evaluateJavascript("window.__tvNav && window.__tvNav.setActive(" + !cursorEnabled + ")", null);
+    }
+
+    private String readAsset(String path) {
+        try (java.io.InputStream in = getAssets().open(path)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (java.io.IOException e) {
+            android.util.Log.w("TvBrowser", "missing asset " + path, e);
+            return null;
+        }
+    }
+
     private void navigate(String input) {
         String t = input.trim();
         if (t.isEmpty()) return;
@@ -234,6 +270,7 @@ public class BrowserActivity extends Activity {
             if (!down) {
                 cursorEnabled = !cursorEnabled;
                 cursor.setVisibility(cursorEnabled ? View.VISIBLE : View.GONE);
+                syncDpadNav();
             }
             return true;
         }
@@ -314,6 +351,17 @@ public class BrowserActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         // Same tile opened again: keep the existing page (and sign-in) instead of reloading.
+        // A page started by an older build may lack D-pad mode: turn it on now if the tile asks.
+        if (dpadNavScript == null && "dpad".equals(intent.getStringExtra(EXTRA_NAV))) {
+            setIntent(intent);
+            dpadNavScript = readAsset("browser/dpad-nav.js");
+            if (dpadNavScript != null) {
+                cursorEnabled = false;
+                cursor.setVisibility(View.GONE);
+                web.evaluateJavascript(dpadNavScript, null);   // later pages: onPageFinished
+                syncDpadNav();
+            }
+        }
     }
 
     @Override

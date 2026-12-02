@@ -12,6 +12,8 @@
  *                       navigator.platform/userAgentData all agree)
  *           "desktop" → same, but Chrome on Windows
  *           "default" → normal Android WebView
+ *   nav:    "dpad" → arrow keys jump between clickable items with a highlight, OK clicks
+ *                    (Info/Guide/red key switches to the mouse pointer and back)
  *   cursor: true  → D-pad moves a mouse pointer (for normal websites)
  *           false → D-pad goes straight to the page (for TV-style sites)
  *
@@ -30,7 +32,7 @@ window.LAUNCHER_CONFIG = {
       packages: ["com.netflix.ninja", "com.netflix.mediaclient"],
       web: "https://www.netflix.com/browse",
       ua: "linux",
-      cursor: true,
+      nav: "dpad",
       webExperimental: true
     },
     {
@@ -40,7 +42,7 @@ window.LAUNCHER_CONFIG = {
       packages: ["com.amazon.amazonvideo.livingroom", "com.amazon.avod.thirdpartyclient"],
       web: "https://www.primevideo.com",
       ua: "linux",
-      cursor: true,
+      nav: "dpad",
       webExperimental: true
     },
     {
@@ -51,7 +53,7 @@ window.LAUNCHER_CONFIG = {
       packages: ["in.startv.hotstartvonly", "in.startv.hotstar"],
       web: "https://www.hotstar.com/in",   // confirmed: trailers and DRM movies play
       ua: "linux",
-      cursor: true
+      nav: "dpad"
     },
     {
       id: "youtube",
@@ -77,7 +79,7 @@ window.LAUNCHER_CONFIG = {
       packages: ["org.jellyfin.androidtv", "org.jellyfin.mobile"],
       web: "https://mirage.nisdis.com",
       ua: "default",
-      cursor: true
+      nav: "dpad"
     },
     {
       id: "browser",
