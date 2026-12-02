@@ -99,7 +99,11 @@ window.LAUNCHER_CONFIG = {
   // Fixed items at the top of the Apps panel. action: "settings" | "drm".
   panelItems: [
     { name: "Settings", action: "settings" },
-    { name: "DRM check", action: "drm" }
+    { name: "DRM check", action: "drm" },
+    // A/B test for choppy playback: JioHotstar steered to H.264 streams (same sign-in).
+    // Remove once we know whether it helps; if it does, add codecs: "h264" to the main tile.
+    { id: "hotstar-h264", name: "JioHotstar (test: H.264)", web: "https://www.hotstar.com/in",
+      ua: "linux", nav: "dpad", codecs: "h264" }
   ],
   // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [

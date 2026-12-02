@@ -36,9 +36,22 @@
     return ring;
   }
 
+  // A playing video covering most of the screen = player view: no highlight drawn over it
+  // (overlays above video cost GPU time) and arrow keys go to the site's player.
+  function playerView() {
+    var vids = document.getElementsByTagName("video");
+    for (var i = 0; i < vids.length; i++) {
+      var v = vids[i];
+      if (v.paused || v.ended) continue;
+      var b = v.getBoundingClientRect();
+      if (b.width * b.height > 0.5 * window.innerWidth * window.innerHeight) return true;
+    }
+    return false;
+  }
+
   function placeRing() {
     var r = ensureRing();
-    if (!active || !current || !current.isConnected) { r.style.display = "none"; return; }
+    if (!active || !current || !current.isConnected || playerView()) { r.style.display = "none"; return; }
     var b = current.getBoundingClientRect();
     if (b.width === 0 && b.height === 0) { r.style.display = "none"; return; }
     r.style.display = "block";
@@ -209,7 +222,7 @@
   window.addEventListener("keydown", function (e) {
     if (!active || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     // Let full-screen video players handle their own keys (seek, volume, play/pause).
-    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement || playerView()) return;
     var key = e.key, dir = null;
     if (key === "ArrowLeft") dir = "left";
     else if (key === "ArrowRight") dir = "right";
@@ -229,6 +242,9 @@
   }, true);
 
   window.addEventListener("scroll", placeRing, true);
+  // Hide/show the highlight as videos start and stop.
+  document.addEventListener("play", placeRing, true);
+  document.addEventListener("pause", placeRing, true);
   window.addEventListener("resize", placeRing);
 
   window.__tvNav = {

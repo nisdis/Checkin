@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
     }
 
     void openBrowser(String url, String uaMode, boolean cursor) {
-        openBrowser(null, url, uaMode, cursor, true, null);
+        openBrowser(null, url, uaMode, cursor, true, null, null);
     }
 
     /**
@@ -180,13 +180,14 @@ public class MainActivity extends Activity {
      * Pressing Home leaves it running in the background, and opening the same tile again
      * brings back the existing page (still signed in, same place) instead of starting over.
      */
-    void openBrowser(String key, String url, String uaMode, boolean cursor, boolean emeShim, String nav) {
+    void openBrowser(String key, String url, String uaMode, boolean cursor, boolean emeShim, String nav, String codecs) {
         Intent i = new Intent(this, BrowserActivity.class);
         i.putExtra(BrowserActivity.EXTRA_URL, url);
         i.putExtra(BrowserActivity.EXTRA_UA, uaMode);
         i.putExtra(BrowserActivity.EXTRA_CURSOR, cursor);
         i.putExtra(BrowserActivity.EXTRA_EME_SHIM, emeShim);
         if ("dpad".equals(nav)) i.putExtra(BrowserActivity.EXTRA_NAV, "dpad");
+        if ("h264".equals(codecs)) i.putExtra(BrowserActivity.EXTRA_CODECS, "h264");
         if (key != null && key.matches("[a-z0-9_-]+")) {
             i.setData(Uri.parse("tvweb://" + key));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
@@ -271,9 +272,10 @@ public class MainActivity extends Activity {
 
         /** A web tile that keeps its own running page (see openBrowser(key, ...)). */
         @JavascriptInterface
-        public void openWebApp(String key, String url, String uaMode, boolean cursor, boolean emeShim, String nav) {
+        public void openWebApp(String key, String url, String uaMode, boolean cursor, boolean emeShim,
+                               String nav, String codecs) {
             if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
-            runOnUiThread(() -> openBrowser(key, url, uaMode, cursor, emeShim, nav));
+            runOnUiThread(() -> openBrowser(key, url, uaMode, cursor, emeShim, nav, codecs));
         }
 
         /** uaMode: "tv" (YouTube TV style), "desktop", or "default". */

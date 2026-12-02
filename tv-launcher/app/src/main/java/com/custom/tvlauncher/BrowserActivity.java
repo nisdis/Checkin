@@ -39,6 +39,8 @@ public class BrowserActivity extends Activity {
     public static final String EXTRA_EME_SHIM = "emeShim";
     /** "dpad": arrow keys jump between clickable items (assets/browser/dpad-nav.js). */
     public static final String EXTRA_NAV = "nav";
+    /** "h264": steer sites to H.264 streams (assets/browser/codec-h264.js). */
+    public static final String EXTRA_CODECS = "codecs";
 
     // YouTube only serves its 10-foot UI (youtube.com/tv) to TV-like user agents.
     private static final String UA_TV =
@@ -54,6 +56,8 @@ public class BrowserActivity extends Activity {
     private DesktopSpoof spoof;   // non-null for "desktop" / "linux" UA modes
     private String dpadNavScript; // non-null when D-pad navigation is enabled for this page
     private boolean dpadNavAtDocStart;
+    private String codecScript;   // non-null when codec steering is enabled
+    private boolean codecAtDocStart;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -83,12 +87,19 @@ public class BrowserActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        // Pre-raster content just outside the viewport: smoother D-pad/edge scrolling on a slow GPU,
-        // affordable with 4 GB RAM.
-        if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true);
+        // No offscreen pre-raster: it adds GPU work every frame and made video playback choppy.
         // ua: "tv" (youtube.com/tv), "linux" (desktop Chrome on Linux), "desktop" (Chrome on Windows).
         if ("tv".equals(ua)) s.setUserAgentString(UA_TV);
         else if ("linux".equals(ua) || "desktop".equals(ua)) spoof = DesktopSpoof.apply(web, ua, getIntent().getBooleanExtra(EXTRA_EME_SHIM, true));
+        if ("h264".equals(getIntent().getStringExtra(EXTRA_CODECS))) {
+            codecScript = readAsset("browser/codec-h264.js");
+            if (codecScript != null
+                    && androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                androidx.webkit.WebViewCompat.addDocumentStartJavaScript(web, codecScript,
+                        java.util.Collections.singleton("*"));
+                codecAtDocStart = true;
+            }
+        }
         if ("dpad".equals(getIntent().getStringExtra(EXTRA_NAV))) {
             dpadNavScript = readAsset("browser/dpad-nav.js");
             if (dpadNavScript != null
@@ -116,6 +127,7 @@ public class BrowserActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String pageUrl, android.graphics.Bitmap favicon) {
+                if (codecScript != null && !codecAtDocStart) view.evaluateJavascript(codecScript, null);
                 if (spoof != null) spoof.onPageStarted(view, pageUrl, favicon);
             }
         });
