@@ -8,8 +8,8 @@ android {
         applicationId 'com.custom.tvlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 7
-        versionName '1.6'
+        versionCode 8
+        versionName '1.7'
     }
 
     // Stable signing key so every build has the same signature and `adb install -r` can update

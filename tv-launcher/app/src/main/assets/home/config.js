@@ -47,12 +47,11 @@ window.LAUNCHER_CONFIG = {
       id: "hotstar",
       name: "JioHotstar",
       color: "#1F80E0",
-      // Android TV app first, then the phone app; otherwise the website (Widevine DRM, best effort).
+      // Android TV app first, then the phone app; otherwise the website (Linux disguise + DRM shim).
       packages: ["in.startv.hotstartvonly", "in.startv.hotstar"],
-      web: "https://www.hotstar.com/in",
+      web: "https://www.hotstar.com/in",   // confirmed: trailers and DRM movies play
       ua: "linux",
-      cursor: true,
-      webExperimental: true
+      cursor: true
     },
     {
       id: "youtube",
@@ -98,11 +97,7 @@ window.LAUNCHER_CONFIG = {
   // Fixed items at the top of the Apps panel. action: "settings" | "drm".
   panelItems: [
     { name: "Settings", action: "settings" },
-    { name: "DRM check", action: "drm" },
-    // A/B test: JioHotstar website WITHOUT the Linux-desktop disguise (plain Android WebView).
-    // Remove once we know whether the disguise triggers Hotstar's ad-blocker detection.
-    { id: "hotstar-plain", name: "JioHotstar (test: no disguise)", web: "https://www.hotstar.com/in",
-      ua: "default", cursor: true }
+    { name: "DRM check", action: "drm" }
   ],
   // Packages never shown in the Apps panel (in addition to ones you hide with Menu).
   hiddenApps: [
